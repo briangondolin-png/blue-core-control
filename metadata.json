@@ -1,0 +1,5 @@
+{
+  "name": "Blue Core Control",
+  "description": "Panel central de Blue Core: clientes, cobros, recordatorios por WhatsApp, licencias que bloquean apps de clientes y finanzas de Nuvix, Gestix, Conectix y Blue Core.",
+  "requestFramePermissions": []
+}

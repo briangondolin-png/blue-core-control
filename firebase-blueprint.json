@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "AppBase": {
+      "title": "AppBase",
+      "description": "A base application available for licensing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the base app."
+        },
+        "name": {
+          "type": "string",
+          "description": "User-friendly name of the application."
+        },
+        "code": {
+          "type": "string",
+          "description": "Unique code identifier (e.g., crm_dental, inventory_app)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Brief description of the application's capabilities."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when this app entry was created."
+        }
+      },
+      "required": ["id", "name", "code"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "A licensed client / organization.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the tenant."
+        },
+        "name": {
+          "type": "string",
+          "description": "Company name or client name."
+        },
+        "appCode": {
+          "type": "string",
+          "description": "The base app code this tenant is running."
+        },
+        "licenseKey": {
+          "type": "string",
+          "description": "Unique licence key used for remote configuration lookup."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended", "trial", "expired"],
+          "description": "Current licensing and subscription status."
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["app_store", "direct_sale"],
+          "description": "SaaS licensing channel."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "SaaS tenant creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "SaaS tenant last update timestamp."
+        }
+      },
+      "required": ["id", "name", "appCode", "licenseKey", "status", "origin"]
+    },
+    "RemoteConfig": {
+      "title": "RemoteConfig",
+      "description": "Custom configuration for a tenant indexed by license key.",
+      "type": "object",
+      "properties": {
+        "licenseKey": {
+          "type": "string",
+          "description": "The target tenant's license key."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "The target tenant ID."
+        },
+        "theme": {
+          "type": "object",
+          "description": "Styling colors and assets."
+        },
+        "features": {
+          "type": "object",
+          "description": "Map of feature flags enabled/disabled (e.g., {'analytics': true, 'chat': false})."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last updated timestamp."
+        }
+      },
+      "required": ["licenseKey", "tenantId", "theme", "features"]
+    },
+    "AppReport": {
+      "title": "AppReport",
+      "description": "Crashes and user complaints reported by active client apps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "licenseKey": { "type": "string" },
+        "appCode": { "type": "string" },
+        "type": { "type": "string", "enum": ["crash", "complaint", "bug"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["pending", "resolved", "ignored"] },
+        "deviceInfo": {
+          "type": "object",
+          "properties": {
+            "os": { "type": "string" },
+            "version": { "type": "string" },
+            "model": { "type": "string" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "licenseKey", "appCode", "type", "title", "severity", "status", "createdAt"]
+    },
+    "BillingInvoice": {
+      "title": "BillingInvoice",
+      "description": "Billing records and invoices for tenant subscriptions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "tenantName": { "type": "string" },
+        "appCode": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["paid", "pending", "overdue"] },
+        "planName": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "tenantId", "tenantName", "appCode", "amount", "dueDate", "status", "planName", "createdAt"]
+    },
+    "AppPerformance": {
+      "title": "AppPerformance",
+      "description": "Performance counters and telemetry analytics of hosted SaaS applications.",
+      "type": "object",
+      "properties": {
+        "appCode": { "type": "string" },
+        "activeUsers": { "type": "integer" },
+        "avgResponseTime": { "type": "integer" },
+        "errorRate": { "type": "number" },
+        "apiRequests": { "type": "integer" },
+        "uptime": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["appCode", "activeUsers", "avgResponseTime", "errorRate", "apiRequests", "uptime", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/apps/{appId}": {
+      "schema": "AppBase",
+      "description": "Collection of master base apps."
+    },
+    "/tenants/{tenantId}": {
+      "schema": "Tenant",
+      "description": "Collection of licensed client tenants."
+    },
+    "/configs/{licenseKey}": {
+      "schema": "RemoteConfig",
+      "description": "Collection of tenant configurations, keyed by licence key for instant Edge retrieval."
+    },
+    "/reports/{reportId}": {
+      "schema": "AppReport",
+      "description": "Collection of telemetry crashes and complaints submitted by end-user apps."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": "BillingInvoice",
+      "description": "Invoices and subscription payments."
+    },
+    "/performance/{appCode}": {
+      "schema": "AppPerformance",
+      "description": "Live resource performance and traffic metrics of hosted apps."
+    }
+  }
+}

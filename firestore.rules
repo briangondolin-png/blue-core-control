@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// Blue Core Control
+// - Solo los dos correos administradores leen y escriben datos del negocio.
+// - Las apps de clientes (por medio del servidor) solo pueden LEER una licencia
+//   o configuración si conocen su clave exacta, nunca listar.
+// - Los reportes de fallos se pueden crear si la licencia existe y vienen bien formados.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['brianturambar@gmail.com', 'brianguzman1209@gmail.com'];
+    }
+
+    // Copia pública mínima de cada licencia: estado y fecha de pago, por clave
+    match /licenses/{licenseKey} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Tema y funciones de cada app, por clave
+    match /configs/{licenseKey} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Reportes enviados por las apps
+    match /reports/{reportId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        request.resource.data.keys().hasOnly(['id', 'licenseKey', 'appCode', 'type', 'title', 'description', 'severity', 'status', 'deviceInfo', 'createdAt'])
+        && request.resource.data.id == reportId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.type in ['crash', 'complaint', 'bug']
+        && request.resource.data.severity in ['low', 'medium', 'high', 'critical']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.description is string && request.resource.data.description.size() <= 2000
+        && request.resource.data.licenseKey is string
+        && exists(/databases/$(database)/documents/licenses/$(request.resource.data.licenseKey))
+      );
+    }
+
+    // Todo lo demás: clientes, pagos, ajustes, catálogo, historial, apps, facturas, rendimiento
+    match /{collection}/{docId} {
+      allow read, write: if isAdmin()
+        && collection in ['tenants', 'payments', 'settings', 'catalog', 'licenseEvents', 'apps', 'invoices', 'performance'];
+    }
+  }
+}
